@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables (secrets)
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Docker volumes
+postgres_data/
+redis_data/
+
+# Documentation (not part of the system)
+docs/
+
+# Antigravity / Gemini context
+.antigravity-context
+.gemini/
+
+# Byte-compiled
+*.pyc
+
+# Celery
+celerybeat-schedule
+celerybeat-schedule.db

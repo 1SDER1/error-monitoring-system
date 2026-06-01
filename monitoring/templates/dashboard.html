@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Monitor — Дашборд</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root, [data-theme="dark"] {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d27;
+            --bg-card: #21242f;
+            --bg-hover: #282c3a;
+            --text-primary: #e4e6ef;
+            --text-secondary: #8b8fa3;
+            --text-muted: #5e6278;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --danger: #ef4444;
+            --danger-bg: rgba(239,68,68,0.12);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245,158,11,0.12);
+            --success: #22c55e;
+            --success-bg: rgba(34,197,94,0.12);
+            --info: #3b82f6;
+            --info-bg: rgba(59,130,246,0.12);
+            --border: #2a2d3a;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --navbar-bg: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%);
+            --navbar-shadow: rgba(0,0,0,0.3);
+            --skeleton-from: #1a1d27;
+            --skeleton-via: #282c3a;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f0f2f5;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #f5f6f8;
+            --text-primary: #1a1a2e;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --accent: #6366f1;
+            --accent-light: #4f46e5;
+            --danger: #dc2626;
+            --danger-bg: rgba(220,38,38,0.08);
+            --warning: #d97706;
+            --warning-bg: rgba(217,119,6,0.08);
+            --success: #16a34a;
+            --success-bg: rgba(22,163,74,0.08);
+            --info: #2563eb;
+            --info-bg: rgba(37,99,235,0.08);
+            --border: #dfe1e6;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --navbar-bg: linear-gradient(135deg, #4338ca 0%, #6366f1 50%, #818cf8 100%);
+            --navbar-shadow: rgba(99,102,241,0.15);
+            --skeleton-from: #e5e7eb;
+            --skeleton-via: #f3f4f6;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* ─── Навигация ─── */
+        .navbar {
+            background: var(--navbar-bg);
+            padding: 0 2rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 24px var(--navbar-shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .navbar-brand .icon { font-size: 1.5rem; }
+
+        .navbar-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .pulse-dot {
+            width: 8px; height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* ─── Контент ─── */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        /* ─── Карточки метрик ─── */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+        }
+
+        .metric-value.danger { color: var(--danger); }
+        .metric-value.warning { color: var(--warning); }
+        .metric-value.success { color: var(--success); }
+        .metric-value.info { color: var(--info); }
+        .metric-value.accent { color: var(--accent-light); }
+
+        /* ─── Фильтры ─── */
+        .filters-bar {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filter-group label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .filter-select, .filter-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: var(--radius-sm);
+            padding: 0.5rem 0.75rem;
+            font-size: 0.85rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .filter-select:focus, .filter-btn:focus { outline: none; border-color: var(--accent); }
+
+        .filter-btn { padding: 0.5rem 1rem; font-weight: 600; }
+        .filter-btn.primary { background: var(--accent); border-color: var(--accent); }
+        .filter-btn.primary:hover { background: var(--accent-light); }
+        .filter-btn.ghost:hover { background: var(--bg-hover); }
+
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            cursor: pointer;
+        }
+
+        .filter-checkbox input[type="checkbox"] {
+            width: 16px; height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        /* ─── Таблица инцидентов ─── */
+        .table-wrapper {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .table-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .table-header .count-badge {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.2rem 0.6rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        thead th {
+            text-align: left;
+            padding: 0.75rem 1.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+            cursor: pointer;
+        }
+
+        tbody tr:hover { background: var(--bg-hover); }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td {
+            padding: 0.85rem 1.25rem;
+            font-size: 0.875rem;
+        }
+
+        .cell-id {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .cell-message {
+            max-width: 350px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cell-fp {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .cell-count {
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .cell-time {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        /* ─── Бейджи ─── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        .badge-critical { background: var(--danger-bg); color: var(--danger); }
+        .badge-normal { background: var(--success-bg); color: var(--success); }
+        .badge-open { background: var(--warning-bg); color: var(--warning); }
+        .badge-in_progress { background: var(--info-bg); color: var(--info); }
+        .badge-resolved { background: var(--success-bg); color: var(--success); }
+
+        .badge-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .badge-critical .badge-dot { background: var(--danger); }
+        .badge-normal .badge-dot { background: var(--success); }
+        .badge-open .badge-dot { background: var(--warning); }
+        .badge-in_progress .badge-dot { background: var(--info); }
+        .badge-resolved .badge-dot { background: var(--success); }
+
+        /* ─── Пустое состояние ─── */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+        .empty-state p { font-size: 0.9rem; }
+
+        /* ─── Скелетон ─── */
+        @keyframes shimmer {
+            0% { background-position: -200px 0; }
+            100% { background-position: calc(200px + 100%) 0; }
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, var(--skeleton-from) 25%, var(--skeleton-via) 50%, var(--skeleton-from) 75%);
+            background-size: 200px 100%;
+            animation: shimmer 1.5s ease-in-out infinite;
+            border-radius: 4px;
+            height: 1em;
+            display: inline-block;
+        }
+
+        /* ─── Theme toggle ─── */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            padding: 0;
+            margin-left: 0.5rem;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.2);
+            transform: rotate(15deg);
+        }
+
+        .theme-toggle .theme-icon {
+            font-size: 1.1rem;
+            line-height: 1;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-block;
+        }
+
+        /* ─── Секция здоровья сервисов ─── */
+        .services-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .services-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .services-section-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .services-summary {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .service-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .service-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        .service-card.online {
+            border-left: 3px solid var(--success);
+        }
+
+        .service-card.offline {
+            border-left: 3px solid var(--danger);
+        }
+
+        .service-card.offline::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--danger-bg);
+            pointer-events: none;
+        }
+
+        .service-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .service-indicator.online {
+            background: var(--success);
+            box-shadow: 0 0 8px rgba(34,197,94,0.4);
+            animation: service-pulse 2s ease-in-out infinite;
+        }
+
+        .service-indicator.offline {
+            background: var(--danger);
+            box-shadow: 0 0 8px rgba(239,68,68,0.4);
+            animation: service-blink 1s ease-in-out infinite;
+        }
+
+        @keyframes service-pulse {
+            0%, 100% { box-shadow: 0 0 4px rgba(34,197,94,0.3); }
+            50% { box-shadow: 0 0 12px rgba(34,197,94,0.6); }
+        }
+
+        @keyframes service-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .service-info {
+            flex: 1;
+            min-width: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .service-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .service-meta {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            margin-top: 0.15rem;
+        }
+
+        .service-status-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.15rem 0.5rem;
+            border-radius: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .service-status-label.online {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+
+        .service-status-label.offline {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        .services-empty {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .services-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+            .filters-bar { flex-direction: column; align-items: stretch; }
+            .toast { max-width: 90vw; min-width: 0; }
+        }
+
+        /* ─── Toast-уведомления ─── */
+        .toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 0.6rem;
+            pointer-events: none;
+        }
+
+        .toast {
+            pointer-events: auto;
+            min-width: 340px;
+            max-width: 440px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25), 0 4px 12px rgba(0,0,0,0.15);
+            animation: toast-slide-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .toast.toast-removing {
+            animation: toast-slide-out 0.35s ease-in forwards;
+        }
+
+        @keyframes toast-slide-in {
+            from {
+                opacity: 0;
+                transform: translateX(100%) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        @keyframes toast-slide-out {
+            from {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(110%) scale(0.85);
+            }
+        }
+
+        .toast-accent {
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px;
+            height: 100%;
+            border-radius: 4px 0 0 4px;
+        }
+
+        .toast-danger .toast-accent { background: var(--danger); }
+        .toast-success .toast-accent { background: var(--success); }
+        .toast-warning .toast-accent { background: var(--warning); }
+        .toast-info .toast-accent { background: var(--info); }
+
+        .toast-body {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.85rem 1rem 0.85rem 1.25rem;
+        }
+
+        .toast-icon {
+            font-size: 1.4rem;
+            line-height: 1;
+            flex-shrink: 0;
+            margin-top: 0.05rem;
+        }
+
+        .toast-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .toast-title {
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 0.15rem;
+        }
+
+        .toast-danger .toast-title { color: var(--danger); }
+        .toast-success .toast-title { color: var(--success); }
+        .toast-warning .toast-title { color: var(--warning); }
+        .toast-info .toast-title { color: var(--info); }
+
+        .toast-message {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .toast-time {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 0.2rem;
+            line-height: 1;
+            border-radius: 4px;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+
+        .toast-close:hover {
+            color: var(--text-primary);
+            background: var(--bg-hover);
+        }
+
+        .toast-progress {
+            height: 3px;
+            background: var(--bg-secondary);
+            border-radius: 0 0 var(--radius) var(--radius);
+            overflow: hidden;
+        }
+
+        .toast-progress-bar {
+            height: 100%;
+            border-radius: 0 0 var(--radius) var(--radius);
+            animation: toast-progress-shrink linear forwards;
+        }
+
+        .toast-danger .toast-progress-bar { background: var(--danger); }
+        .toast-success .toast-progress-bar { background: var(--success); }
+        .toast-warning .toast-progress-bar { background: var(--warning); }
+        .toast-info .toast-progress-bar { background: var(--info); }
+
+        @keyframes toast-progress-shrink {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+
+        /* ─── Кнопка звука ─── */
+        .sound-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            padding: 0;
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+
+        .sound-toggle:hover {
+            background: rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <span class="icon">🛡️</span>
+            <span>System Monitor</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1.5rem;">
+            <div style="display:flex;gap:0.5rem;">
+                <a href="/api/v1/dashboard" style="color:#fff;text-decoration:none;padding:0.5rem 1rem;border-radius:8px;font-size:0.85rem;font-weight:500;background:rgba(255,255,255,0.15);">📊 Дашборд</a>
+                <a href="/api/v1/rules/manage" style="color:rgba(255,255,255,0.7);text-decoration:none;padding:0.5rem 1rem;border-radius:8px;font-size:0.85rem;font-weight:500;transition:all 0.2s;" onmouseover="this.style.color='#fff';this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.color='rgba(255,255,255,0.7)';this.style.background='transparent'">⚙️ Правила</a>
+            </div>
+            <div class="navbar-status">
+                <span class="pulse-dot"></span>
+                <span id="autoRefreshLabel">Авто-обновление: 10 сек</span>
+            </div>
+            <button class="sound-toggle" onclick="toggleSound()" id="soundToggleBtn" title="Звук уведомлений">
+                <span id="soundIcon">🔔</span>
+            </button>
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeToggleBtn">
+                <span class="theme-icon" id="themeIcon">🌙</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Метрики -->
+        <div class="metrics-grid" id="metricsGrid">
+            <div class="metric-card">
+                <div class="metric-label">Всего инцидентов</div>
+                <div class="metric-value accent" id="metricTotal">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">🔴 Критические</div>
+                <div class="metric-value danger" id="metricCritical">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">⚠️ Открытые</div>
+                <div class="metric-value warning" id="metricOpen">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">✅ Решённые</div>
+                <div class="metric-value success" id="metricResolved">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">📊 За 24 часа</div>
+                <div class="metric-value info" id="metricDay">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">📝 Всего ошибок</div>
+                <div class="metric-value accent" id="metricErrors">—</div>
+            </div>
+        </div>
+
+        <!-- Здоровье сервисов -->
+        <div class="services-section" id="servicesSection">
+            <div class="services-section-header">
+                <h2>💓 Здоровье сервисов</h2>
+                <span class="services-summary" id="servicesSummary">Загрузка...</span>
+            </div>
+            <div class="services-grid" id="servicesGrid">
+                <div class="services-empty">📡 Загрузка данных о сервисах...</div>
+            </div>
+        </div>
+
+        <!-- Фильтры -->
+        <div class="filters-bar">
+            <div class="filter-group">
+                <label for="filterStage">Этап:</label>
+                <select id="filterStage" class="filter-select">
+                    <option value="">Все этапы</option>
+                    <option value="creation">Создание</option>
+                    <option value="validation">Валидация</option>
+                    <option value="signing">Подписание</option>
+                    <option value="routing">Маршрутизация</option>
+                    <option value="archiving">Архивация</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterStatus">Статус:</label>
+                <select id="filterStatus" class="filter-select">
+                    <option value="">Все</option>
+                    <option value="open">Открытый</option>
+                    <option value="in_progress">В работе</option>
+                    <option value="resolved">Решён</option>
+                </select>
+            </div>
+            <label class="filter-checkbox">
+                <input type="checkbox" id="filterCritical">
+                <span>Только критические</span>
+            </label>
+            <button class="filter-btn primary" onclick="loadData()">Применить</button>
+            <button class="filter-btn ghost" onclick="resetFilters()">Сбросить</button>
+        </div>
+
+        <!-- Таблица -->
+        <div class="table-wrapper">
+            <div class="table-header">
+                <h2>Инциденты</h2>
+                <span class="count-badge" id="countBadge">0</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fingerprint</th>
+                        <th>Сообщение</th>
+                        <th>Кол-во</th>
+                        <th>Приоритет</th>
+                        <th>Статус</th>
+                        <th>Последнее</th>
+                    </tr>
+                </thead>
+                <tbody id="incidentsBody">
+                    <tr><td colspan="7" class="empty-state"><div class="icon">📡</div><p>Загрузка данных...</p></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Toast-контейнер -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ─── Тема ───
+        function getTheme() {
+            return localStorage.getItem('monitor-theme') || 'dark';
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('monitor-theme', theme);
+            const icon = document.getElementById('themeIcon');
+            if (icon) icon.textContent = theme === 'dark' ? '🌙' : '☀️';
+        }
+
+        function toggleTheme() {
+            const current = getTheme();
+            applyTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        // Apply saved theme immediately
+        applyTheme(getTheme());
+
+        const API_BASE = '/api/v1';
+        let refreshInterval = null;
+
+        // ─── Toast-система уведомлений ───
+        let soundEnabled = localStorage.getItem('monitor-sound') !== 'off';
+        let audioCtx = null;
+        const TOAST_DURATION = 8000; // 8 секунд
+        const MAX_TOASTS = 5;
+
+        // Состояние для отслеживания изменений
+        let prevServiceStates = {};  // {service_name: 'online'|'offline'}
+        let prevIncidentIds = new Set();
+        let isFirstLoad = true;
+
+        function initAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function playAlertSound(type) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = initAudioCtx();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'danger') {
+                    // Тревожный двухтоновый сигнал
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(880, ctx.currentTime);
+                    osc.frequency.setValueAtTime(660, ctx.currentTime + 0.15);
+                    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.30);
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.5);
+                } else if (type === 'success') {
+                    // Мелодичный восходящий тон
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523, ctx.currentTime);
+                    osc.frequency.setValueAtTime(659, ctx.currentTime + 0.12);
+                    osc.frequency.setValueAtTime(784, ctx.currentTime + 0.24);
+                    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.4);
+                } else {
+                    // Нейтральный одиночный тон
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.3);
+                }
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            localStorage.setItem('monitor-sound', soundEnabled ? 'on' : 'off');
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔔' : '🔕';
+            if (soundEnabled) playAlertSound('info');
+        }
+
+        // Применяем сохранённое состояние звука
+        document.getElementById('soundIcon').textContent = soundEnabled ? '🔔' : '🔕';
+
+        function showToast(type, title, message) {
+            const container = document.getElementById('toastContainer');
+
+            // Лимит на количество тостов
+            while (container.children.length >= MAX_TOASTS) {
+                container.removeChild(container.firstChild);
+            }
+
+            const icons = {
+                danger: '🔴',
+                success: '🟢',
+                warning: '⚠️',
+                info: 'ℹ️',
+            };
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <div class="toast-accent"></div>
+                <div class="toast-body">
+                    <span class="toast-icon">${icons[type] || '📢'}</span>
+                    <div class="toast-content">
+                        <div class="toast-title">${esc(title)}</div>
+                        <div class="toast-message">${esc(message)}</div>
+                        <div class="toast-time">${timeStr}</div>
+                    </div>
+                    <button class="toast-close" onclick="dismissToast(this.closest('.toast'))">&times;</button>
+                </div>
+                <div class="toast-progress">
+                    <div class="toast-progress-bar" style="animation-duration: ${TOAST_DURATION}ms;"></div>
+                </div>
+            `;
+
+            container.appendChild(toast);
+            playAlertSound(type);
+
+            // Автоудаление
+            const timer = setTimeout(() => dismissToast(toast), TOAST_DURATION);
+            toast._timer = timer;
+
+            // Пауза на ховере
+            toast.addEventListener('mouseenter', () => {
+                clearTimeout(toast._timer);
+                const bar = toast.querySelector('.toast-progress-bar');
+                if (bar) bar.style.animationPlayState = 'paused';
+            });
+            toast.addEventListener('mouseleave', () => {
+                const bar = toast.querySelector('.toast-progress-bar');
+                if (bar) bar.style.animationPlayState = 'running';
+                toast._timer = setTimeout(() => dismissToast(toast), 3000);
+            });
+        }
+
+        function dismissToast(toast) {
+            if (!toast || toast.classList.contains('toast-removing')) return;
+            clearTimeout(toast._timer);
+            toast.classList.add('toast-removing');
+            setTimeout(() => {
+                if (toast.parentNode) toast.parentNode.removeChild(toast);
+            }, 350);
+        }
+
+        // ─── Форматирование даты ───
+        function fmtDate(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        // ─── Статус → текст ───
+        const STATUS_LABELS = {
+            critical: 'Критичный',
+            open: 'Открыт',
+            normal: 'Открыт',
+            in_progress: 'В работе',
+            resolved: 'Решён'
+        };
+
+        function statusBadgeClass(s) {
+            if (s === 'normal') return 'badge-open';
+            return 'badge-' + s;
+        }
+
+        // ─── Загрузка статистики ───
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_BASE}/stats`);
+                const data = await res.json();
+                document.getElementById('metricTotal').textContent = data.total_incidents;
+                document.getElementById('metricCritical').textContent = data.critical;
+                document.getElementById('metricOpen').textContent = data.open;
+                document.getElementById('metricResolved').textContent = data.resolved;
+                document.getElementById('metricDay').textContent = data.last_24h;
+                document.getElementById('metricErrors').textContent = data.total_errors;
+            } catch(e) {
+                console.error('Stats error:', e);
+            }
+        }
+
+        // ─── Загрузка инцидентов (с отслеживанием новых критических) ───
+        async function loadIncidents() {
+            const stage = document.getElementById('filterStage').value;
+            const status = document.getElementById('filterStatus').value;
+            const critOnly = document.getElementById('filterCritical').checked;
+
+            const params = new URLSearchParams();
+            if (stage) params.set('stage', stage);
+            if (status) params.set('status', status);
+            if (critOnly) params.set('critical_only', 'true');
+
+            try {
+                const res = await fetch(`${API_BASE}/incidents?${params}`);
+                const incidents = await res.json();
+
+                // Обнаружение новых критических инцидентов
+                if (!isFirstLoad && incidents && incidents.length > 0) {
+                    for (const inc of incidents) {
+                        if (inc.priority === 'critical' && inc.status === 'open' && !prevIncidentIds.has(inc.id)) {
+                            showToast('warning',
+                                'Новый критический инцидент',
+                                `#${inc.id}: ${inc.title.length > 80 ? inc.title.substring(0, 80) + '…' : inc.title}`);
+                        }
+                    }
+                }
+
+                // Сохраняем ID инцидентов
+                prevIncidentIds = new Set(incidents.map(i => i.id));
+
+                renderIncidents(incidents);
+            } catch(e) {
+                console.error('Incidents error:', e);
+                document.getElementById('incidentsBody').innerHTML =
+                    '<tr><td colspan="7" class="empty-state"><div class="icon">⚠️</div><p>Ошибка загрузки данных</p></td></tr>';
+            }
+        }
+
+        // ─── Рендер таблицы ───
+        function renderIncidents(incidents) {
+            const tbody = document.getElementById('incidentsBody');
+            document.getElementById('countBadge').textContent = incidents.length;
+
+            if (incidents.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><div class="icon">🎉</div><p>Инцидентов не найдено</p></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = incidents.map(inc => `
+                <tr onclick="location.href='/api/v1/incident/${inc.id}'">
+                    <td class="cell-id">#${inc.id}</td>
+                    <td class="cell-fp" title="${inc.fingerprint}">${inc.fingerprint.substring(0, 10)}…</td>
+                    <td class="cell-message" title="${esc(inc.title)}">${esc(inc.title.length > 60 ? inc.title.substring(0, 60) + '…' : inc.title)}</td>
+                    <td class="cell-count">${inc.count}</td>
+                    <td><span class="badge ${inc.priority === 'critical' ? 'badge-critical' : 'badge-normal'}"><span class="badge-dot"></span>${inc.priority === 'critical' ? 'Критичный' : 'Обычный'}</span></td>
+                    <td><span class="badge ${statusBadgeClass(inc.status)}"><span class="badge-dot"></span>${STATUS_LABELS[inc.status] || inc.status}</span></td>
+                    <td class="cell-time">${fmtDate(inc.last_seen)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        // ─── Загрузка сервисов (с отслеживанием изменений) ───
+        const SERVICE_LABELS = {
+            'doc-service': '📄 Документы',
+            'validation-service': '✅ Валидация',
+            'signing-service': '🖋️ Подписание',
+            'routing-service': '🔀 Маршрутизация',
+            'archive-service': '📦 Архивация',
+        };
+
+        async function loadServices() {
+            try {
+                const res = await fetch(`${API_BASE}/services`);
+                const services = await res.json();
+
+                // Обнаружение изменений состояния (не на первой загрузке)
+                if (!isFirstLoad && services && services.length > 0) {
+                    for (const svc of services) {
+                        const prev = prevServiceStates[svc.service_name];
+                        const curr = svc.status;
+                        const label = SERVICE_LABELS[svc.service_name] || svc.service_name;
+
+                        if (prev && prev !== curr) {
+                            if (curr === 'offline') {
+                                showToast('danger',
+                                    'Сервис не отвечает',
+                                    `${label} — heartbeat не получен. Возможно, контейнер упал.`);
+                            } else if (curr === 'online') {
+                                showToast('success',
+                                    'Сервис восстановлен',
+                                    `${label} снова в сети. Heartbeat получен.`);
+                            }
+                        }
+                    }
+                }
+
+                // Сохраняем текущие состояния
+                const newStates = {};
+                for (const svc of (services || [])) {
+                    newStates[svc.service_name] = svc.status;
+                }
+                prevServiceStates = newStates;
+
+                renderServices(services);
+            } catch(e) {
+                console.error('Services error:', e);
+                document.getElementById('servicesGrid').innerHTML =
+                    '<div class="services-empty">⚠️ Не удалось загрузить статус сервисов</div>';
+                document.getElementById('servicesSummary').textContent = '';
+            }
+        }
+
+        // ─── Рендер карточек сервисов ───
+        function renderServices(services) {
+            const grid = document.getElementById('servicesGrid');
+            const summary = document.getElementById('servicesSummary');
+
+            if (!services || services.length === 0) {
+                grid.innerHTML = '<div class="services-empty">Нет зарегистрированных сервисов. Heartbeat ещё не поступал.</div>';
+                summary.textContent = '';
+                return;
+            }
+
+            const online = services.filter(s => s.status === 'online').length;
+            const offline = services.filter(s => s.status === 'offline').length;
+            summary.textContent = `${online} онлайн · ${offline} офлайн`;
+
+            grid.innerHTML = services.map(svc => {
+                const isOnline = svc.status === 'online';
+                const statusClass = isOnline ? 'online' : 'offline';
+                const label = SERVICE_LABELS[svc.service_name] || svc.service_name;
+                const timeStr = svc.last_heartbeat ? fmtDate(svc.last_heartbeat) : 'нет данных';
+                const statusText = isOnline ? 'Online' : 'Offline';
+
+                return `
+                    <div class="service-card ${statusClass}">
+                        <div class="service-indicator ${statusClass}"></div>
+                        <div class="service-info">
+                            <div class="service-name">${esc(label)}</div>
+                            <div class="service-meta">Последний пинг: ${timeStr}</div>
+                        </div>
+                        <span class="service-status-label ${statusClass}">${statusText}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ─── Загрузка всех данных ───
+        function loadData() { loadStats(); loadIncidents(); loadServices(); }
+
+        function resetFilters() {
+            document.getElementById('filterStage').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterCritical').checked = false;
+            loadData();
+        }
+
+        // ─── Автообновление с обратным отсчётом ───
+        let countdown = 10;
+        let countdownInterval = null;
+
+        function updateCountdownLabel() {
+            document.getElementById('autoRefreshLabel').textContent = `Авто-обновление: ${countdown} сек`;
+        }
+
+        function startAutoRefresh() {
+            loadData();
+            // После первой загрузки снимаем флаг
+            setTimeout(() => { isFirstLoad = false; }, 2000);
+            countdown = 10;
+            updateCountdownLabel();
+
+            countdownInterval = setInterval(() => {
+                countdown--;
+                if (countdown <= 0) {
+                    loadData();
+                    countdown = 10;
+                }
+                updateCountdownLabel();
+            }, 1000);
+        }
+
+        startAutoRefresh();
+    </script>
+</body>
+</html>

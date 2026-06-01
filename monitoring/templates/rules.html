@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Monitor — Управление правилами</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root, [data-theme="dark"] {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d27;
+            --bg-card: #21242f;
+            --bg-hover: #282c3a;
+            --text-primary: #e4e6ef;
+            --text-secondary: #8b8fa3;
+            --text-muted: #5e6278;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --danger: #ef4444;
+            --danger-bg: rgba(239,68,68,0.12);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245,158,11,0.12);
+            --success: #22c55e;
+            --success-bg: rgba(34,197,94,0.12);
+            --border: #2a2d3a;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --navbar-bg: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%);
+            --navbar-shadow: rgba(0,0,0,0.3);
+            --info-box-bg: rgba(99,102,241,0.08);
+            --info-box-border: rgba(99,102,241,0.2);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f0f2f5;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #f5f6f8;
+            --text-primary: #1a1a2e;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --accent: #6366f1;
+            --accent-light: #4f46e5;
+            --danger: #dc2626;
+            --danger-bg: rgba(220,38,38,0.08);
+            --warning: #d97706;
+            --warning-bg: rgba(217,119,6,0.08);
+            --success: #16a34a;
+            --success-bg: rgba(22,163,74,0.08);
+            --border: #dfe1e6;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --navbar-bg: linear-gradient(135deg, #4338ca 0%, #6366f1 50%, #818cf8 100%);
+            --navbar-shadow: rgba(99,102,241,0.15);
+            --info-box-bg: rgba(99,102,241,0.05);
+            --info-box-border: rgba(99,102,241,0.15);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .navbar {
+            background: var(--navbar-bg);
+            padding: 0 2rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 24px var(--navbar-shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .navbar-brand .icon { font-size: 1.5rem; }
+
+        .navbar-nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .navbar-nav a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .navbar-nav a:hover { color: #fff; background: rgba(255,255,255,0.1); }
+        .navbar-nav a.active { color: #fff; background: rgba(255,255,255,0.15); }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ─── Форма создания ─── */
+        .create-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .create-card h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: var(--radius-sm);
+            padding: 0.55rem 0.75rem;
+            font-size: 0.85rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn {
+            padding: 0.55rem 1.25rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-light);
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            padding: 0.4rem 0.75rem;
+            font-size: 0.78rem;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-bg);
+        }
+
+        /* ─── Таблица правил ─── */
+        .table-wrapper {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .table-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .count-badge {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.2rem 0.6rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        thead th {
+            text-align: left;
+            padding: 0.75rem 1.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover { background: var(--bg-hover); }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td {
+            padding: 0.85rem 1.25rem;
+            font-size: 0.875rem;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        .badge-critical { background: var(--danger-bg); color: var(--danger); }
+        .badge-open { background: var(--success-bg); color: var(--success); }
+
+        .badge-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .badge-critical .badge-dot { background: var(--danger); }
+        .badge-open .badge-dot { background: var(--success); }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+        .empty-state p { font-size: 0.9rem; }
+
+        /* ─── Toast ─── */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1.25rem;
+            font-size: 0.85rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 200;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success { border-left: 3px solid var(--success); }
+        .toast.error { border-left: 3px solid var(--danger); }
+
+        /* ─── Info box ─── */
+        .info-box {
+            background: var(--info-box-bg);
+            border: 1px solid var(--info-box-border);
+            border-radius: var(--radius-sm);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .info-box strong { color: var(--text-primary); }
+
+        /* ─── Theme toggle ─── */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            padding: 0;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.2);
+            transform: rotate(15deg);
+        }
+
+        .theme-toggle .theme-icon {
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .form-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <span class="icon">🛡️</span>
+            <span>System Monitor</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <div class="navbar-nav">
+                <a href="/api/v1/dashboard">📊 Дашборд</a>
+                <a href="/api/v1/rules/manage" class="active">⚙️ Правила</a>
+            </div>
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeToggleBtn">
+                <span class="theme-icon" id="themeIcon">🌙</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>⚙️ Управление правилами приоритезации</h1>
+        <p class="page-desc">Настройте, какие этапы документооборота считаются критическими, а какие — обычными.</p>
+
+        <div class="info-box">
+            <strong>Как это работает:</strong> Когда система принимает ошибку, она проверяет этап (<code>stage</code>) из бизнес-контекста и ищет соответствующее правило.
+            Если для этапа задан приоритет <code>critical</code> — инцидент помечается как критический, а в Telegram отправляется уведомление.
+            Если правил нет — используются значения по умолчанию (signing, routing, archiving → critical).
+        </div>
+
+        <!-- Форма создания -->
+        <div class="create-card">
+            <h2>➕ Добавить правило</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Название правила</label>
+                    <input type="text" id="ruleName" placeholder="Например: Подписание — критичное">
+                </div>
+                <div class="form-group">
+                    <label>Этап</label>
+                    <select id="ruleStage">
+                        <option value="creation">📄 Создание</option>
+                        <option value="validation">✅ Валидация</option>
+                        <option value="signing" selected>🖋️ Подписание</option>
+                        <option value="routing">🔀 Маршрутизация</option>
+                        <option value="archiving">📦 Архивация</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Приоритет</label>
+                    <select id="rulePriority">
+                        <option value="critical">🔴 Критический</option>
+                        <option value="open">🟢 Обычный</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="createRule()">Добавить</button>
+            </div>
+        </div>
+
+        <!-- Таблица правил -->
+        <div class="table-wrapper">
+            <div class="table-header">
+                <h2>Активные правила</h2>
+                <span class="count-badge" id="rulesCount">0</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Этап</th>
+                        <th>Приоритет</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="rulesBody">
+                    <tr><td colspan="5" class="empty-state"><div class="icon">📡</div><p>Загрузка...</p></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ─── Тема ───
+        function getTheme() {
+            return localStorage.getItem('monitor-theme') || 'dark';
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('monitor-theme', theme);
+            const icon = document.getElementById('themeIcon');
+            if (icon) icon.textContent = theme === 'dark' ? '🌙' : '☀️';
+        }
+
+        function toggleTheme() {
+            const current = getTheme();
+            applyTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        applyTheme(getTheme());
+
+        const API_BASE = '/api/v1';
+
+        const STAGE_LABELS = {
+            creation: '📄 Создание',
+            validation: '✅ Валидация',
+            signing: '🖋️ Подписание',
+            routing: '🔀 Маршрутизация',
+            archiving: '📦 Архивация'
+        };
+
+        // ─── Toast ───
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `toast ${type} show`;
+            setTimeout(() => { t.className = 'toast'; }, 3000);
+        }
+
+        // ─── Загрузка правил ───
+        async function loadRules() {
+            try {
+                const res = await fetch(`${API_BASE}/rules`);
+                const rules = await res.json();
+                renderRules(rules);
+            } catch (e) {
+                console.error('Load error:', e);
+            }
+        }
+
+        function renderRules(rules) {
+            const tbody = document.getElementById('rulesBody');
+            document.getElementById('rulesCount').textContent = rules.length;
+
+            if (rules.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="icon">📋</div><p>Правил ещё нет. Используются значения по умолчанию.</p></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = rules.map(r => {
+                const stage = r.conditions?.stage || '—';
+                const priority = r.conditions?.priority || 'open';
+                const badgeClass = priority === 'critical' ? 'badge-critical' : 'badge-open';
+                const badgeLabel = priority === 'critical' ? 'Критический' : 'Обычный';
+
+                return `
+                    <tr>
+                        <td style="color: var(--text-muted); font-weight: 500;">#${r.id}</td>
+                        <td>${esc(r.rule_name)}</td>
+                        <td>${STAGE_LABELS[stage] || stage}</td>
+                        <td><span class="badge ${badgeClass}"><span class="badge-dot"></span>${badgeLabel}</span></td>
+                        <td><button class="btn btn-danger" onclick="deleteRule(${r.id})">Удалить</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        // ─── Создание правила ───
+        async function createRule() {
+            const name = document.getElementById('ruleName').value.trim();
+            const stage = document.getElementById('ruleStage').value;
+            const priority = document.getElementById('rulePriority').value;
+
+            if (!name) {
+                showToast('Введите название правила', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/rules`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rule_name: name, stage, priority })
+                });
+
+                if (res.ok) {
+                    document.getElementById('ruleName').value = '';
+                    showToast(`Правило «${name}» создано`);
+                    loadRules();
+                } else {
+                    const err = await res.json();
+                    showToast(err.detail || 'Ошибка создания', 'error');
+                }
+            } catch (e) {
+                showToast('Ошибка сети', 'error');
+            }
+        }
+
+        // ─── Удаление правила ───
+        async function deleteRule(id) {
+            try {
+                const res = await fetch(`${API_BASE}/rules/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast('Правило удалено');
+                    loadRules();
+                } else {
+                    showToast('Ошибка удаления', 'error');
+                }
+            } catch (e) {
+                showToast('Ошибка сети', 'error');
+            }
+        }
+
+        loadRules();
+    </script>
+</body>
+</html>

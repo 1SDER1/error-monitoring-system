@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Инцидент #{{ incident.id if incident else '?' }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root, [data-theme="dark"] {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d27;
+            --bg-card: #21242f;
+            --bg-hover: #282c3a;
+            --text-primary: #e4e6ef;
+            --text-secondary: #8b8fa3;
+            --text-muted: #5e6278;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --danger: #ef4444;
+            --danger-bg: rgba(239,68,68,0.12);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245,158,11,0.12);
+            --success: #22c55e;
+            --success-bg: rgba(34,197,94,0.12);
+            --info: #3b82f6;
+            --info-bg: rgba(59,130,246,0.12);
+            --border: #2a2d3a;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --navbar-bg: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%);
+            --navbar-shadow: rgba(0,0,0,0.3);
+            --code-stacktrace-bg: rgba(239,68,68,0.04);
+            --code-json-bg: rgba(34,211,153,0.04);
+            --code-json-color: #34d399;
+            --code-stacktrace-color: #f87171;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f0f2f5;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #f5f6f8;
+            --text-primary: #1a1a2e;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --accent: #6366f1;
+            --accent-light: #4f46e5;
+            --danger: #dc2626;
+            --danger-bg: rgba(220,38,38,0.08);
+            --warning: #d97706;
+            --warning-bg: rgba(217,119,6,0.08);
+            --success: #16a34a;
+            --success-bg: rgba(22,163,74,0.08);
+            --info: #2563eb;
+            --info-bg: rgba(37,99,235,0.08);
+            --border: #dfe1e6;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --navbar-bg: linear-gradient(135deg, #4338ca 0%, #6366f1 50%, #818cf8 100%);
+            --navbar-shadow: rgba(99,102,241,0.15);
+            --code-stacktrace-bg: rgba(220,38,38,0.05);
+            --code-json-bg: rgba(16,185,129,0.05);
+            --code-json-color: #059669;
+            --code-stacktrace-color: #dc2626;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .navbar {
+            background: var(--navbar-bg);
+            padding: 0 2rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 4px 24px var(--navbar-shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .navbar a:hover { color: #fff; }
+
+        .navbar .sep {
+            color: rgba(255,255,255,0.3);
+            margin: 0 0.25rem;
+        }
+
+        .navbar .current {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem 3rem;
+        }
+
+        /* ─── Заголовок инцидента ─── */
+        .incident-header {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .incident-header-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .incident-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--danger);
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .status-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .status-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: var(--radius-sm);
+            padding: 0.45rem 0.85rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .status-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+        .status-btn.active { background: var(--accent); border-color: var(--accent); }
+        .status-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .incident-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .meta-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .meta-value {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .meta-value.mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            word-break: break-all;
+            color: var(--text-secondary);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.15rem 0.55rem;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-critical { background: var(--danger-bg); color: var(--danger); }
+        .badge-normal { background: var(--success-bg); color: var(--success); }
+        .badge-open { background: var(--warning-bg); color: var(--warning); }
+        .badge-in_progress { background: var(--info-bg); color: var(--info); }
+        .badge-resolved { background: var(--success-bg); color: var(--success); }
+
+        /* ─── Два столбца ─── */
+        .two-cols {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .two-cols { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 0.85rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* ─── Код / стек-трейс ─── */
+        .code-block {
+            padding: 1rem 1.25rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.78rem;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .code-block.stacktrace { color: var(--code-stacktrace-color); background: var(--code-stacktrace-bg); }
+        .code-block.json { color: var(--code-json-color); background: var(--code-json-bg); }
+
+        /* ─── Таблица raw errors ─── */
+        .errors-table { width: 100%; border-collapse: collapse; }
+        .errors-table thead th {
+            text-align: left;
+            padding: 0.6rem 1rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+        .errors-table tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+        .errors-table tbody tr:hover { background: var(--bg-hover); }
+        .errors-table tbody tr:last-child { border-bottom: none; }
+        .errors-table tbody td {
+            padding: 0.6rem 1rem;
+            font-size: 0.82rem;
+            vertical-align: top;
+        }
+        .errors-table .msg-cell {
+            max-width: 400px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .errors-table .time-cell {
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        .errors-table .stage-pill {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--accent);
+            color: #fff;
+            padding: 0.75rem 1.25rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        /* ─── Theme toggle ─── */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            padding: 0;
+            margin-left: auto;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.2);
+            transform: rotate(15deg);
+        }
+
+        .theme-toggle .theme-icon {
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/api/v1/dashboard">🛡️ System Monitor</a>
+        <span class="sep">/</span>
+        <span class="current">Инцидент #<span id="incId">{{ incident.id if incident else '?' }}</span></span>
+        <button class="theme-toggle" onclick="toggleTheme()" id="themeToggleBtn">
+            <span class="theme-icon" id="themeIcon">🌙</span>
+        </button>
+    </nav>
+
+    <div class="container" id="content">
+        {% if incident %}
+        <!-- Заголовок -->
+        <div class="incident-header">
+            <div class="incident-header-top">
+                <div class="incident-title" id="incTitle">{{ incident.title }}</div>
+                <div class="status-actions" id="statusActions">
+                    <button class="status-btn" onclick="setStatus('open')">🔓 Открыть</button>
+                    <button class="status-btn" onclick="setStatus('in_progress')">🔧 В работу</button>
+                    <button class="status-btn" onclick="setStatus('resolved')">✅ Закрыть</button>
+                </div>
+            </div>
+            <div class="incident-meta">
+                <div class="meta-item">
+                    <span class="meta-label">Статус</span>
+                    <span class="meta-value" id="incStatus">
+                        {% set st = incident.status %}
+                        <span class="badge badge-{{ st }}">
+                            {% if st == 'critical' %}Критичный{% elif st == 'in_progress' %}В работе{% elif st == 'resolved' %}Решён{% else %}Открыт{% endif %}
+                        </span>
+                    </span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Повторений</span>
+                    <span class="meta-value">{{ incident.count }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Первое появление</span>
+                    <span class="meta-value">{{ incident.first_seen.strftime('%d.%m.%Y %H:%M:%S') }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Последнее</span>
+                    <span class="meta-value">{{ incident.last_seen.strftime('%d.%m.%Y %H:%M:%S') }}</span>
+                </div>
+                <div class="meta-item" style="grid-column: 1 / -1;">
+                    <span class="meta-label">Fingerprint (SHA-256)</span>
+                    <span class="meta-value mono">{{ incident.fingerprint }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if incident.raw_errors %}
+        {% set latest_error = incident.raw_errors[-1] %}
+
+        <!-- Бизнес-контекст + Стек-трейс -->
+        <div class="two-cols">
+            <div class="card">
+                <div class="card-header">📋 Бизнес-контекст (последняя ошибка)</div>
+                <div class="code-block json">{{ latest_error.business_context | tojson(indent=2) }}</div>
+            </div>
+            <div class="card">
+                <div class="card-header">🔍 Stacktrace (последняя ошибка)</div>
+                <div class="code-block stacktrace">{{ latest_error.stack_trace }}</div>
+            </div>
+        </div>
+
+        <!-- Таблица всех ошибок -->
+        <div class="card">
+            <div class="card-header">📜 Все события ошибки ({{ incident.raw_errors | length }})</div>
+            <table class="errors-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Сообщение</th>
+                        <th>Этап</th>
+                        <th>Тип</th>
+                        <th>Время</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for err in incident.raw_errors | reverse %}
+                    <tr>
+                        <td style="color: var(--text-muted); font-weight: 500;">#{{ err.id }}</td>
+                        <td class="msg-cell" title="{{ err.error_message }}">{{ err.error_message[:80] }}{% if err.error_message|length > 80 %}…{% endif %}</td>
+                        <td><span class="stage-pill">{{ err.business_context.get('stage', '—') if err.business_context else '—' }}</span></td>
+                        <td><span class="stage-pill">{{ err.business_context.get('error_type', '—') if err.business_context else '—' }}</span></td>
+                        <td class="time-cell">{{ err.received_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% else %}
+        <div style="text-align:center; padding:4rem; color: var(--text-muted);">
+            <div style="font-size:3rem; margin-bottom:1rem;">🔍</div>
+            <p>Инцидент не найден</p>
+            <a href="/api/v1/dashboard" style="color: var(--accent); margin-top:1rem; display:inline-block;">← Вернуться на дашборд</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ─── Тема ───
+        function getTheme() {
+            return localStorage.getItem('monitor-theme') || 'dark';
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('monitor-theme', theme);
+            const icon = document.getElementById('themeIcon');
+            if (icon) icon.textContent = theme === 'dark' ? '🌙' : '☀️';
+        }
+
+        function toggleTheme() {
+            const current = getTheme();
+            applyTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        applyTheme(getTheme());
+
+        const INCIDENT_ID = {{ incident.id if incident else 0 }};
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        const STATUS_MAP = {
+            critical: 'Критичный',
+            open: 'Открыт',
+            normal: 'Открыт',
+            in_progress: 'В работе',
+            resolved: 'Решён'
+        };
+
+        function badgeClass(s) {
+            if (s === 'normal') return 'badge-open';
+            return 'badge-' + s;
+        }
+
+        async function setStatus(newStatus) {
+            try {
+                const res = await fetch(`/api/v1/incidents/${INCIDENT_ID}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const label = STATUS_MAP[data.status] || data.status;
+                    document.getElementById('incStatus').innerHTML =
+                        `<span class="badge ${badgeClass(data.status)}">${label}</span>`;
+                    showToast(`Статус изменён: ${label}`);
+                } else {
+                    const err = await res.json();
+                    showToast('Ошибка: ' + (err.detail || res.status));
+                }
+            } catch(e) {
+                showToast('Ошибка сети: ' + e.message);
+            }
+        }
+    </script>
+</body>
+</html>
